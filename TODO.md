@@ -152,3 +152,7 @@
   REDUCED_SERVICE) when one comes: none on 2026-12-20.
 - Check in the daytime that every route is in the TripUpdates (only 12 of 26
   routes ran at 23:30 local on 2026-12-19).
+
+## Next patch
+
+Next patch: r2 minors (test pinning the 10 min TripUpdates staleness threshold; TripUpdates without header timestamp treated like alerts).
