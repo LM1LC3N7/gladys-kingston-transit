@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-20
+
 ### Added
 
 - First version, derived from gladys-london-transit (the code base shared
@@ -42,4 +44,5 @@ the notes of the version's GitHub Release.
 - The licence attribution in the status line whenever a device shows data,
   also while other devices wait in the Discover tab or are down.
 
-[Unreleased]: https://github.com/LM1LC3N7/gladys-kingston-transit/commits/main
+[Unreleased]: https://github.com/LM1LC3N7/gladys-kingston-transit/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/LM1LC3N7/gladys-kingston-transit/releases/tag/v0.1.1

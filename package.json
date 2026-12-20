@@ -1,6 +1,6 @@
 {
   "name": "gladys-kingston-transit",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Gladys Assistant external integration for the buses of Kingston (Ontario): next departures in real time and Express route status, from the City of Kingston open data. Unofficial.",
   "type": "module",
