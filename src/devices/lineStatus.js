@@ -27,6 +27,7 @@ import { changedStates } from './stateCache.js';
 import { publishDeviceStates } from './publish.js';
 import { fetchLineStatus, LINES, LINE_STATUS } from '../api/lines.js';
 import { NETWORK } from '../network.js';
+import { StaleFeedError } from '../api/realtime.js';
 
 export const DEVICE_TYPE = 'transit-lines';
 const PLATFORM_ID = 'network';
@@ -113,15 +114,23 @@ export function createLineStatusBlueprint() {
       return fetchLineStatus(config);
     },
 
-    /** Every line "unknown", no message: published once by an outage. */
-    outageStates(gladys, config) {
+    /**
+     * Every line "unknown": published once by an outage. The message is empty,
+     * or the cause when the alerts feed is frozen (review r1, M1): the
+     * source answers, only its content is old.
+     * @param {object} gladys
+     * @param {ReturnType<import('../config.js').normalizeConfig>} config
+     * @param {Error} [err] the read error that started the outage
+     */
+    outageStates(gladys, config, err) {
       const ids = gladys.externalIds(DEVICE_TYPE, PLATFORM_ID);
+      const message = err instanceof StaleFeedError ? err.userMessage[config.language] : '';
       return LINES.flatMap((line) => [
         {
           device_feature_external_id: ids.feature(statusFeatureKey(line.id)),
           text: STATUS_LABELS[LINE_STATUS.UNKNOWN][config.language],
         },
-        { device_feature_external_id: ids.feature(messageFeatureKey(line.id)), text: '' },
+        { device_feature_external_id: ids.feature(messageFeatureKey(line.id)), text: message },
       ]);
     },
 

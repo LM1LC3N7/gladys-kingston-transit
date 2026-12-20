@@ -11,11 +11,11 @@ Kingston open data:
 **Nothing to configure, no key, no account:** the integration reads the
 location of the house from Gladys and offers the closest stops in the
 Discover tab, named the way people know them ("Kingston – Union / Beverley
-(4 → Downtown)").
+(1 → Montreal Street, 2 → Division Street, N1 → Bus Terminal)").
 
 **Unofficial**: not affiliated with, nor endorsed by, the City of Kingston or
-Kingston Transit. Kingston Transit is a name and mark of the Corporation of
-the City of Kingston; no logo is used (the City of Kingston Open Data Licence
+Kingston Transit. Kingston Transit and the names of the City of Kingston are
+marks of their owner; no logo is used (the City of Kingston Open Data Licence
 grants no right to the names, crests, logos or other official symbols of the
 City).
 
@@ -47,21 +47,25 @@ Requires Gladys **5.3.0** or later.
   search and the "near my home" suggestions without any request. Kingston
   publishes no `stop_code`: the stop number riders read ("00283",
   "S02077") is the `stop_id` of every feed. A number typed without its
-  leading zeros ("283") finds its stop; the "S" belongs to the number
-  ("S09046" and "09046" are two stops). Both sides of a street often share a
-  name: the device name then carries the number.
+  leading zeros ("283") finds its stop, except `445`, `518` and `779`, stops
+  of their own: type the five digits for `00445`, `00518`, `00779`; the "S"
+  belongs to the number ("S09046" and "09046" are two stops). Both sides of a
+  street often share a name: the device name then carries the number.
 - **Departures**: the GTFS-Realtime TripUpdates
   (`api.cityofkingston.ca/gtfs-realtime/tripupdates.pb`, open, no key,
   HTTPS), read once a minute for every watched stop at once (never under
-  30 s; the City rebuilds it every 12 to 18 s). Same stop, trip and route ids
+  30 s; the City rebuilds it every few seconds). Same stop, trip and route ids
   as the static GTFS.
 - **Express route status**: the GTFS-Realtime service alerts
-  (`api.cityofkingston.ca/gtfs-realtime/alerts.pb`), every 2 minutes. A
-  header older than 10 minutes, an empty or unreadable answer makes every
-  route `Unknown`, never `Normal`. Kingston alerts have no title: the
-  description is the message. A closed stop of an Express route is a
-  notice of that route, never a disruption; a closure without any text is
-  shown with the numbers of its stops.
+  (`api.cityofkingston.ca/gtfs-realtime/alerts.pb`), every 2 minutes. An
+  empty or unreadable answer, or a header older than 10 minutes (or dated in
+  the future), is a failed read: after 3 in a row every route is `Unknown`,
+  with the cause in its message when the feed is frozen, never `Normal`. A
+  TripUpdates header older than 10 minutes is a failed read too: 999 and "No
+  data", never countdowns of a frozen feed. Kingston alerts have no title: the
+  description is the message. A closed stop of an Express route is a notice of
+  that route, never a disruption; a closure without any text is shown with the
+  numbers of its stops.
 - **Directions and stop descriptions**: [Transitous](https://transitous.org/sources/).
 - **Politeness**: a User-Agent naming the integration, one read of each feed
   per interval whatever the number of stops, bodies bounded (8 MB), and a
@@ -112,6 +116,9 @@ for the architecture and the conventions.
   publish and distribute for any lawful purpose, commercial included;
   attribution required; no right to the names, crests, logos or other
   official symbols of the City; no endorsement implied; provided "as is").
+  The stop list comes from the City's static GTFS, on the same server but not
+  listed in the catalogue: read under the same City licence (as Transitous
+  does), which the City's open data service can confirm.
   The three GTFS-Realtime feeds are listed in the
   [Open Data Kingston](https://opendatakingston.cityofkingston.ca/pages/a61191f75cc8422981d027d23c071e8f)
   catalogue under this licence, with the City's disclaimer (no responsibility

@@ -34,7 +34,7 @@ import { NETWORK } from '../src/network.js';
 const TRIP_UPDATES = new URL(NETWORK.realtime.tripUpdatesUrl).pathname;
 const ALERTS = new URL(NETWORK.realtime.alertsUrl).pathname;
 
-// No key: the LTC feeds are open.
+// No key: the Kingston feeds are open.
 const config = normalizeConfig({
   stops: '00345, S02077@501:Express to work',
   max_departures: 2,
@@ -83,7 +83,7 @@ beforeEach(() => {
 });
 afterEach(() => restoreFetch());
 
-test('one device per watched stop, plus the lines, and no bike device at LTC', () => {
+test('one device per watched stop, plus the lines, and no bike device in Kingston', () => {
   const gladys = createFakeGladys();
   const devices = buildDiscoveredDevices(
     gladys,
@@ -128,7 +128,7 @@ test('every feature of every device kind has a numeric min and max and the other
         features += assertCoreDevice(device, `${device.name} ${max} ${language}`);
       }
     }
-    // The bike share is unused at LTC, its code is shared with the sister repositories.
+    // The bike share is unused in Kingston, its code is shared with the sister repositories.
     const bikes = createBikeStationBlueprint({ id: '7', name: 'Station' });
     features += assertCoreDevice(
       bikes.buildDevice(gladys, normalizeConfig({ ...config, language })),

@@ -27,7 +27,8 @@ aucune clé**.
    **Enregistrer**, sans rien remplir.
 3. Ouvrez l’onglet **Découverte** de l’intégration. Les 3 arrêts les plus
    proches de chez vous y sont proposés, avec leur nom et la direction de
-   leurs lignes, ex. « Kingston – Union / Beverley (4 → Downtown) », ainsi que
+   leurs lignes, ex. « Kingston – Union / Beverley (1 → Montreal Street,
+   2 → Division Street, N1 → Bus Terminal) », ainsi que
    l’appareil **Kingston – Express**. Cliquez sur **Ajouter** sur ceux que
    vous voulez.
 
@@ -59,7 +60,7 @@ un **~** et sont en gris : « ~12 min » veut dire « prévu dans 12 minutes ».
 
 - **Bus** : les prévisions en temps réel de la Ville de Kingston
   (GTFS-Realtime, ouvert, sans clé, en HTTPS), lues une fois par minute pour
-  tous vos arrêts à la fois. La Ville les reconstruit toutes les 12 à 18
+  tous vos arrêts à la fois. La Ville les reconstruit toutes les quelques
   secondes ; l’intégration ne les lit jamais plus d’une fois toutes les 30
   secondes.
 - **Directions et descriptions des arrêts** : Transitous, un service
@@ -72,11 +73,13 @@ Quand un serveur répond par une erreur, est surchargé (HTTP 429, 5xx) ou ne
 répond pas, l’intégration le laisse tranquille une minute, puis 2, 4… jusqu’à
 6 heures, ou plus longtemps s’il le demande (`Retry-After`, plafonné à 6
 heures). Cette pause survit à un redémarrage de l’intégration. Une lecture
-ratée ne change rien aux appareils ; après 3 lectures ratées d’affilée (ou 5
-minutes), ils affichent 999 et une ligne vide (arrêts), `Inconnu` (lignes
-Express) et « Pas de données pour l’instant » dans le résumé, et la ligne
-d’état de l’intégration dit quand aura lieu le prochain essai, jusqu’à la
-prochaine bonne lecture. Les widgets et les actions de scène le disent aussi.
+ratée ne change rien aux appareils ; un flux dont l’en-tête a plus de 10
+minutes (figé à la Ville) compte comme une lecture ratée. Après 3 lectures
+ratées d’affilée (ou 5 minutes), ils affichent 999 et une ligne vide (arrêts),
+`Inconnu` (lignes Express) et « Pas de données pour l’instant » dans le
+résumé, et la ligne d’état de l’intégration dit quand aura lieu le prochain
+essai, jusqu’à la prochaine bonne lecture. Les widgets et les actions de scène
+le disent aussi.
 
 ## Surveiller d’autres arrêts (travail, école…)
 
@@ -92,10 +95,12 @@ Pour un arrêt loin de chez vous :
 
 Le numéro a cinq caractères, comme dans les avis de la Ville (« Stop 00283
 Division / York »). Les zéros du début peuvent être omis : `283` est
-`00283`. Certains numéros commencent par un **S** (`S02077`) : il fait partie
-du numéro, `S09046` et `09046` sont deux arrêts différents. Chaque quai d’un
-terminus a son propre numéro (Cataraqui Centre : `S02077`, `S02078`,
-`S02079`…).
+`00283`. Sauf pour trois anciens arrêts numérotés `445`, `518` et `779`,
+distincts de `00445`, `00518` et `00779` : pour ces trois-là, tapez le numéro
+complet, zéros compris. Certains numéros commencent par un **S** (`S02077`) :
+il fait partie du numéro, `S09046` et `09046` sont deux arrêts différents.
+Chaque quai d’un terminus a son propre numéro (Cataraqui Centre : `S02077`,
+`S02078`, `S02079`…).
 
 ### Pour aller plus loin
 
@@ -131,8 +136,9 @@ perturbation ; toute autre annonce est un avis. Une alerte sur un arrêt de la
 ligne (arrêt fermé ou non desservi) s’affiche en **avis** de la ligne, jamais
 en perturbation ; quand la Ville ne donne aucun texte à une telle fermeture,
 le message liste les numéros des arrêts (« Arrêts non desservis : 00283,
-S00399 »). `Inconnu` : le flux d’alertes a plus de 10 minutes, ou n’a pas pu
-être lu depuis un moment.
+S00399 »). `Inconnu` : le flux d’alertes n’a pas pu être lu depuis un moment,
+ou a eu plus de 10 minutes 3 lectures d’affilée (le message dit alors que le
+flux est figé).
 
 ## Scènes
 
@@ -161,6 +167,7 @@ S00399 »). `Inconnu` : le flux d’alertes a plus de 10 minutes, ou n’a pas p
 | Rien dans l’onglet Découverte                                         | Lisez le message de la page de configuration : il dit ce qui manque.                                        |
 | « L’arrêt … n’est pas dans la liste des arrêts Kingston »             | Vérifiez le numéro (avec son S, s’il en a un). Un arrêt tout neuf arrive avec la version suivante.          |
 | « Kingston a mal répondu ces derniers temps : prochain essai dans … » | Rien à faire : l’intégration réessaie d’elle-même à ce moment-là ; les appareils affichent 999 / `Inconnu`. |
+| « Le flux temps réel Kingston est figé »                              | Rien à faire : le flux de la Ville est figé ; les appareils affichent 999 / `Inconnu` jusqu’à sa reprise.   |
 | Un arrêt reste à 999                                                  | Aucun passage à venir (la nuit), ou un filtre de lignes qui ne correspond à aucune ligne de l’arrêt.        |
 
 ## Vie privée, données et licences
@@ -170,15 +177,20 @@ S00399 »). `Inconnu` : le flux d’alertes a plus de 10 minutes, ou n’a pas p
 - Contains information licensed under the Open Data Licence – City of
   Kingston (contient des informations sous licence
   [City of Kingston Open Data Licence 1.0](https://www.cityofkingston.ca/documents/10180/144997/CityofKingston_OpenDataLicense.pdf)) :
-  le GTFS statique de la Ville (la liste des arrêts, mise à jour à chaque
-  version), son temps réel et ses alertes, listés sur
-  [Open Data Kingston](https://opendatakingston.cityofkingston.ca/pages/a61191f75cc8422981d027d23c071e8f).
+  le temps réel et les alertes sont listés sur
+  [Open Data Kingston](https://opendatakingston.cityofkingston.ca/pages/a61191f75cc8422981d027d23c071e8f)
+  sous cette licence. La liste des arrêts (mise à jour à chaque version)
+  vient du GTFS statique de la Ville, publié sur le même serveur mais non
+  listé au catalogue : il est lu sous la même licence de la Ville (comme le
+  fait Transitous) ; le service open data de la Ville
+  ([Open Data Kingston](https://opendatakingston.cityofkingston.ca/pages/a61191f75cc8422981d027d23c071e8f))
+  peut le confirmer.
   Les données sont fournies « telles quelles » : la Ville de Kingston décline
   toute responsabilité pour des données inexactes ou incohérentes et ne donne
   aucune garantie.
-- Kingston Transit est un nom et une marque de la Corporation of the City of
-  Kingston ; cette intégration est non officielle, ni affiliée à la Ville de
-  Kingston ou à Kingston Transit, ni approuvée par elles.
+- Kingston Transit et les noms de la Ville de Kingston sont des marques de
+  leur titulaire ; cette intégration est non officielle, ni affiliée à la
+  Ville de Kingston ou à Kingston Transit, ni approuvée par elles.
 - Directions et descriptions des arrêts :
   [Transitous](https://transitous.org/sources/), un service communautaire
   gratuit, à partir des données de la Ville.

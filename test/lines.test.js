@@ -194,6 +194,15 @@ test('the closure text: one stop, many stops, none', () => {
   assert.deepEqual(tidy({ informedEntities: [{ routeId: '501' }] }), []);
   // Another effect without text: nothing made up either.
   assert.deepEqual(tidy({ effect: 4, informedEntities: stops(1) }), []);
+  // An empty translation is no text: the closure still names its stops (r1, M7).
+  assert.equal(
+    tidy({
+      informedEntities: stops(2),
+      headerText: [{ text: '' }],
+      descriptionText: [{ text: ' ' }],
+    })[0].text,
+    'Stops not served: 01000, 01001',
+  );
   // A text of the feed wins, flattened; a huge one is cut before any regex.
   assert.equal(
     tidy({ informedEntities: stops(1), headerText: [{ text: 'Closed\r\nfor works' }] })[0].text,

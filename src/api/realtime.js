@@ -44,8 +44,10 @@ const logger = createLogger({ name: 'realtime' });
 const DEPARTED_GRACE_SECONDS = 30;
 
 // A feed whose header is older than this is not real-time any more: the
-// operator's side has stalled. It is still served (it is the best information
-// there is), but the logs say so once.
+// operator's side has stalled. The City dates its three feeds with the same
+// reliable header, so a stale one is refused (StaleFeedError): the devices
+// show 999 / "Unknown" through the outage circuit, never countdowns or a
+// status of a frozen feed as if they were current (review r1, M1 and M2).
 export const STALE_FEED_SECONDS = 10 * 60;
 
 // The floor between two reads of the TripUpdates feed. Kingston rebuilds it
@@ -69,6 +71,40 @@ export class RealtimeApiError extends Error {
     this.name = 'RealtimeApiError';
     this.status = status;
     this.userMessage = userMessage;
+  }
+}
+
+/**
+ * A feed whose header is too old (or dated in the future) to say anything
+ * about now. The user message carries no age: it may stay on screen a while
+ * (src/devices/outage.js publishes it once).
+ */
+export class StaleFeedError extends RealtimeApiError {
+  /**
+   * @param {'TripUpdates' | 'Alerts'} feed
+   * @param {number} ageSeconds now minus the header timestamp (negative: future)
+   */
+  constructor(feed, ageSeconds) {
+    const minutes = Math.abs(Math.round(ageSeconds / 60));
+    const future = ageSeconds < 0;
+    const departures = feed === 'TripUpdates';
+    super(
+      `${NETWORK.operator} ${feed} feed dated ${minutes} minutes ${future ? 'in the future' : 'ago'}`,
+      {
+        userMessage: future
+          ? {
+              en: `The ${NETWORK.operator} ${departures ? 'real-time feed' : 'alerts feed'} is dated in the future: ${departures ? 'departures' : 'line status'} unknown until it is right again.`,
+              fr: `Le flux ${departures ? 'temps réel' : 'des alertes'} ${NETWORK.operator} est daté dans le futur : ${departures ? 'passages inconnus' : 'état des lignes inconnu'} jusqu’à sa correction.`,
+            }
+          : {
+              en: `The ${NETWORK.operator} ${departures ? 'real-time feed' : 'alerts feed'} has stopped updating: ${departures ? 'departures' : 'line status'} unknown until it moves again.`,
+              fr: `Le flux ${departures ? 'temps réel' : 'des alertes'} ${NETWORK.operator} est figé : ${departures ? 'passages inconnus' : 'état des lignes inconnu'} jusqu’à sa reprise.`,
+            },
+      },
+    );
+    this.name = 'StaleFeedError';
+    this.feed = feed;
+    this.ageSeconds = ageSeconds;
   }
 }
 
@@ -236,7 +272,6 @@ export function redact(text, key) {
 let feedCache = null;
 /** @type {{ key: string, promise: Promise<object> } | null} */
 let feedInFlight = null;
-let staleFeedReported = false;
 let missingRouteReported = false;
 
 /**
@@ -258,7 +293,6 @@ export function clearRealtimeCache() {
   stopFeeds.clear();
   feedCache = null;
   feedInFlight = null;
-  staleFeedReported = false;
   missingRouteReported = false;
   polledStops = [];
 }
@@ -320,10 +354,11 @@ export async function getTripUpdates(
 ) {
   const key = `${config.api_key}\u0000${watchedStopIds(stops).join(',')}`;
   // A tenth of the interval of tolerance, like the poll schedule: the poll of
-  // the last stop of a cycle must not trigger a second read of the feed. But
-  // never under FEED_REBUILD_MS: at the 30 s minimum, the tolerance would
-  // read every 27 s a feed the operator rebuilds every 30 s.
-  const maxAgeMs = Math.max(config.departures_poll_frequency * 1000 * 0.9, FEED_REBUILD_MS);
+  // the last stop of a cycle must not trigger a second read of the feed. The
+  // floor gets the same tolerance: a floor of the full 30 s would serve the
+  // cache to the tick at 29.9 s, which the poll schedule let through at 27 s,
+  // and the 30 s refresh would read every 60 s (review r1, M3).
+  const maxAgeMs = Math.max(config.departures_poll_frequency * 1000, FEED_REBUILD_MS) * 0.9;
   // The age of the cache is read on the monotonic clock (`mono`): a wall
   // clock set back must not keep an old feed "fresh" until it catches up.
   if (!fresh && feedCache && feedCache.key === key && mono - feedCache.mono < maxAgeMs) {
@@ -483,12 +518,9 @@ export async function fetchDepartures(
         stops: stops ?? [...config.watched.stops, ...polledStops, stop],
       });
   const nowSeconds = Math.floor(now / 1000);
-  if (feed.timestamp && nowSeconds - feed.timestamp > STALE_FEED_SECONDS && !staleFeedReported) {
-    staleFeedReported = true;
-    logger.warn(
-      `The ${NETWORK.operator} feed is ${Math.round((nowSeconds - feed.timestamp) / 60)} minutes ` +
-        'old: the predictions may be out of date.',
-    );
+  // A frozen feed: its predictions say nothing about now (review r1, M2).
+  if (feed.timestamp && nowSeconds - feed.timestamp > STALE_FEED_SECONDS) {
+    throw new StaleFeedError('TripUpdates', nowSeconds - feed.timestamp);
   }
   const departures = departuresFromFeed(feed, stop, nowSeconds);
   logger.debug(`Stop ${stopPlatformId(stop)}: ${departures.length} departure(s)`);

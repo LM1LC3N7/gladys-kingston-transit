@@ -24,7 +24,8 @@ create, no key**.
    **Save**, without filling anything in.
 3. Open the **Discover** tab of the integration. The 3 stops closest to your
    home are offered there, with their name and the direction of their routes,
-   e.g. "Kingston – Union / Beverley (4 → Downtown)", as well as the
+   e.g. "Kingston – Union / Beverley (1 → Montreal Street, 2 → Division
+   Street, N1 → Bus Terminal)", as well as the
    **Kingston – Express** device. Press **Add** on each one you want.
 
 That's it. You now get the **next departures** at each stop and the status of
@@ -53,7 +54,7 @@ are grey: "~12 min" means "scheduled in 12 minutes".
 
 - **Buses**: the City of Kingston real-time predictions (GTFS-Realtime,
   open, no key, HTTPS), read once a minute for all your stops at once. The
-  City rebuilds them every 12 to 18 seconds; the integration never reads them
+  City rebuilds them every few seconds; the integration never reads them
   more often than every 30 seconds.
 - **Directions and stop descriptions**: Transitous, a free community
   service, asked about once a day per stop (a restart of the integration
@@ -65,7 +66,9 @@ When a server answers with an error, is overloaded (HTTP 429, 5xx) or does
 not answer, the integration leaves it alone for a minute, then 2, 4… up to 6
 hours, or longer if the server asks for it (`Retry-After`, capped at 6
 hours). This pause survives a restart of the integration. One failed read
-changes nothing on the devices; after 3 failed reads in a row (or 5 minutes),
+changes nothing on the devices; a feed whose header is more than 10 minutes
+old (frozen at the City) counts as a failed read. After 3 failed reads in a
+row (or 5 minutes),
 they show 999 and an empty route (stops), `Unknown` (Express routes) and “No
 data right now” in the summary, and the status line of the integration says
 when the next try is, until the next good read. The widgets and the scene
@@ -83,7 +86,9 @@ For a stop far from home:
    **Discover** tab.
 
 The number has five characters, as in the City's notices ("Stop 00283
-Division / York"). The leading zeros may be left out: `283` is `00283`. Some
+Division / York"). The leading zeros may be left out: `283` is `00283`. Except
+three old stops numbered `445`, `518` and `779`, distinct from `00445`,
+`00518` and `00779`: for those three, type the five digits. Some
 numbers start with an **S** (`S02077`): it is part of the number, `S09046`
 and `09046` are two different stops. Each bay of a terminal has its own
 number (Cataraqui Centre is `S02077`, `S02078`, `S02079`…).
@@ -120,9 +125,10 @@ alert. An alert about the whole route with no service, reduced service or
 major delays is a disruption; any other announcement is a notice. An alert
 about a stop of the route (stop closed or not served) is shown as a
 **notice** of the route, never as a disruption; when the City gives such a
-closure no text, the message lists the stop numbers ("Stops not served:
-00283, S00399"). `Unknown`: the alerts feed is more than 10 minutes old, or
-has not been read for a while.
+closure no text, the message lists the stop numbers ("Stops not served: 00283,
+S00399"). `Unknown`: the alerts feed has not been read for a while, or has
+been more than 10 minutes old 3 reads in a row (the message then says the feed
+is frozen).
 
 ## Scenes
 
@@ -150,6 +156,7 @@ has not been read for a while.
 | Nothing in the Discover tab                          | Read the message of the configuration page: it says what is missing.                                    |
 | "Stop … is not in the Kingston stop list"            | Check the number (with its S, if any). A brand new stop comes with the next version of the integration. |
 | "Kingston did not answer well lately: next try in …" | Nothing to do: the integration tries again by itself at that time; the devices show 999 / `Unknown`.    |
+| "The Kingston real-time feed has stopped updating"   | Nothing to do: the City's feed is frozen; the devices show 999 / `Unknown` until it moves again.        |
 | A stop stays at 999                                  | No departure coming (at night), or a route filter matching no route of the stop.                        |
 
 ## Privacy, data and licences
@@ -159,13 +166,18 @@ has not been read for a while.
 - Contains information licensed under the Open Data Licence – City of
   Kingston
   ([City of Kingston Open Data Licence 1.0](https://www.cityofkingston.ca/documents/10180/144997/CityofKingston_OpenDataLicense.pdf)):
-  the City's static GTFS (the stop list, updated with every version), its
-  real time and its alerts, listed on
-  [Open Data Kingston](https://opendatakingston.cityofkingston.ca/pages/a61191f75cc8422981d027d23c071e8f).
+  the real time and the alerts are listed on
+  [Open Data Kingston](https://opendatakingston.cityofkingston.ca/pages/a61191f75cc8422981d027d23c071e8f)
+  under this licence. The stop list (updated with every version) comes from
+  the City's static GTFS, published on the same server but not listed in the
+  catalogue: it is read under the same City licence (as Transitous does);
+  the City's open data service
+  ([Open Data Kingston](https://opendatakingston.cityofkingston.ca/pages/a61191f75cc8422981d027d23c071e8f))
+  can confirm it.
   The data comes "as is": the City of Kingston assumes no responsibility for
   inaccurate or inconsistent data and gives no warranty.
-- Kingston Transit is a name and mark of the Corporation of the City of
-  Kingston; this integration is unofficial, not affiliated with nor endorsed
+- Kingston Transit and the names of the City of Kingston are marks of their
+  owner; this integration is unofficial, not affiliated with nor endorsed
   by the City of Kingston or Kingston Transit.
 - Directions and stop descriptions: [Transitous](https://transitous.org/sources/),
   a free community service, from the City's data.

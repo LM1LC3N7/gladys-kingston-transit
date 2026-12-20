@@ -20,15 +20,16 @@ descriptions). **No key anywhere. No logo, and no displayed name carries
 crests, logos or official symbols; see TODO.md "Decisions"). The attribution
 statement ("Contains information licensed under the Open Data Licence – City
 of Kingston") is in the docs, the README, THIRD_PARTY_NOTICES.md, the
-manifest links and the "Connected" status line (`NETWORK.attribution`).
+manifest links and the status line whenever a created device shows data
+(`NETWORK.attribution`; review r1, I1).
 
 **Inactive shared code.** Kingston has no docked bike share in the open data
 (`NETWORK.bike` is null): `src/api/bikes.js` and `src/devices/bikeStation.js`
 stay, unused, to keep the code identical to the sister repositories, and so
 do the `stopFeed` and `lineAlerts` paths of the TTC, the `scheduleOnly`
-timetable path, the `tidyHeadsign` hook of MiWay and the JSON alerts decoder
-of London (`decodeAlertsJson`). `NETWORK.realtime.keyless` hides every key
-setting, button and message.
+timetable path and the `tidyHeadsign` hook of MiWay (London's JSON alerts
+decoder is gone: Kingston serves the protobuf). `NETWORK.realtime.keyless`
+hides every key setting, button and message.
 
 **Design goal: usable by somebody who is not technical.** Nothing to type to
 start: the house location (`location: true`) gives the suggested stops, there
@@ -129,10 +130,10 @@ cards.
   direction, long names "Express - …").
 - **Real time**: `https://api.cityofkingston.ca/gtfs-realtime/tripupdates.pb`,
   keyless, HTTPS, `Content-Type: application/x-protobuf`, no Last-Modified
-  nor ETag, header rebuilt every 12 to 18 s (2026-12-20). Same stop_ids,
-  trip_ids and route_ids as the static GTFS (2026-12-20 at 04:33 UTC: 24
-  trips, 556 stop time updates, 203 of 203 stop_ids in the table).
-  `vehicleupdates.pb` exists, unused.
+  nor ETag, header rebuilt every few seconds (steps of 6 to 12 s seen,
+  2026-12-20). Same stop_ids, trip_ids and route_ids as the static GTFS
+  (2026-12-20 at 04:33 UTC: 24 trips, 556 stop time updates, 203 of 203
+  stop_ids in the table). `vehicleupdates.pb` exists, unused.
 - **Line status**: `https://api.cityofkingston.ca/gtfs-realtime/alerts.pb`,
   same header timestamp as the TripUpdates. 13 alerts on 2026-12-20: **no
   `header_text`**, the news in `description_text` (no language, paragraphs

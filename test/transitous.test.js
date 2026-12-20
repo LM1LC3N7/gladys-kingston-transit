@@ -96,7 +96,7 @@ test('headsigns lose the route they repeat', () => {
   assert.equal(tidyHeadsign('9 Southgate', '9'), 'Southgate');
   assert.equal(tidyHeadsign('360 Lewis Farms Super Express', '360'), 'Lewis Farms Super Express');
   assert.equal(tidyHeadsign('UBC', '12'), 'UBC');
-  // LTC headsigns (2026-12-10): the branch letter is information, kept.
+  // A headsign led by its branch ("15A …"): the letter is information, kept.
   assert.equal(
     tidyHeadsign('15A Huron Heights via Downtown', '15'),
     '15A Huron Heights via Downtown',
@@ -170,7 +170,7 @@ test('distances', () => {
   assert.ok(Math.abs(distanceMeters(HOME, oneKmNorth) - 1000) < 5);
 });
 
-test('LTC has no headsign hook: a direction letter is not moved', () => {
+test('Kingston has no headsign hook: a direction letter is not moved', () => {
   assert.equal(NETWORK.tidyHeadsign, undefined);
   assert.equal(tidyHeadsign('W Mall', ''), 'W Mall');
   assert.equal(tidyHeadsign('', '10'), '');

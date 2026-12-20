@@ -94,6 +94,10 @@ test('the feed names, in capitals, read in mixed case; acronyms stay', () => {
   assert.equal(tidyName('KGH MAIN ENTRANCE'), 'KGH Main Entrance');
   // A name already in mixed case is the operator's choice (Kingston's are).
   assert.equal(tidyName('Bath / Queen Mary'), 'Bath / Queen Mary');
+  // Kept as they come, capitals inside a word included (r1, M7).
+  assert.equal(tidyName('Princess / Parkway'), 'Princess / Parkway');
+  assert.equal(tidyName('McBurney Park'), 'McBurney Park');
+  assert.equal(tidyName('Cataraqui Centre - SLC Bay'), 'Cataraqui Centre - SLC Bay');
   // A double space inside is one.
   assert.equal(stopNameOf('Princess  / Parkway '), 'Princess / Parkway');
   assert.equal(stopNameOf('Union / Beverley'), 'Union / Beverley');

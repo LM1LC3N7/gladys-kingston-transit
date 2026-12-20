@@ -34,5 +34,12 @@ the notes of the version's GitHub Release.
 - A pause per source after a 429, a 5xx or no answer (1 minute doubling up to
   6 hours, `Retry-After` kept), saved in `/data`; bounded response bodies; the
   configuration read again on `connected` until Gladys answers.
+- A real-time or alerts feed frozen at the City (header more than 10 minutes
+  old, or dated in the future) counts as a failed read: after 3 reads the
+  stops show 999 and "No data", the Express routes `Unknown` with the cause
+  in their message, and the status line says it; never countdowns or a
+  route status of a frozen feed.
+- The licence attribution in the status line whenever a device shows data,
+  also while other devices wait in the Discover tab or are down.
 
 [Unreleased]: https://github.com/LM1LC3N7/gladys-kingston-transit/commits/main

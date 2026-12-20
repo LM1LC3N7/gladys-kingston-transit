@@ -57,6 +57,6 @@ Data sources (not distributed with this software):
 
 ## Trademarks
 
-Kingston Transit is a name and mark of the Corporation of the City of
-Kingston; this integration is unofficial, not affiliated with nor endorsed by
+Kingston Transit and the names of the City of Kingston are marks of their
+owner; this integration is unofficial, not affiliated with nor endorsed by
 the City of Kingston or Kingston Transit.

@@ -22,10 +22,10 @@ test('an empty configuration gets the defaults and watches the lines only', () =
   const config = normalizeConfig();
   assert.equal(config.departures_poll_frequency, DEFAULT_CONFIG.departures_poll_frequency);
   assert.equal(config.language, 'en');
-  // LTC has no docked bike share.
+  // Kingston has no docked bike share.
   assert.deepEqual(config.watched, { stops: [], bikeStations: [], lines: true });
   assert.equal(hasApiKey(config), false);
-  // The LTC feeds are open: real time and line status without any key.
+  // The Kingston feeds are open: real time and line status without any key.
   assert.equal(hasRealtime(config), true);
   assert.equal(departuresSource(config), 'realtime');
   assert.equal(linesEnabled(config), true);
@@ -63,7 +63,7 @@ test('lists accept commas, semicolons and new lines, and drop duplicates', () =>
     bike_stations: '1, 2',
   });
   assert.deepEqual(config.watched.stops.map(stopPlatformId), ['00345', 'S02077@501', '00436']);
-  // No docked bike share at LTC: the field is ignored.
+  // No docked bike share in Kingston: the field is ignored.
   assert.deepEqual(config.watched.bikeStations, []);
 });
 
@@ -93,7 +93,7 @@ test('poll frequencies map onto the values the Gladys scheduler accepts', () => 
 });
 
 test('the daily request estimate counts only what a key pays for', () => {
-  // The LTC feeds are open: no key, no quota to count against.
+  // The Kingston feeds are open: no key, no quota to count against.
   assert.equal(estimatedDailyRequests(normalizeConfig({ stops: '1, 2, 3' })), 0);
   assert.equal(estimatedDailyRequests(normalizeConfig({ api_key: 'k', stops: '1' })), 0);
 });

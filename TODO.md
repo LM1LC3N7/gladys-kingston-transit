@@ -40,15 +40,22 @@
   `gtfs/*.json`. Open question for Louis below.
 - **Attribution** (licence clause 4): the statement and the licence link in
   README.md, docs/en.md, docs/fr.md, THIRD_PARTY_NOTICES.md, the manifest
-  links, `gtfs/*.json` and the "Connected" status line
-  (`NETWORK.attribution`, the data being on display). A test checks the
-  status line.
+  links, `gtfs/*.json` and the status line whenever a created device shows
+  data (`NETWORK.attribution`): "Connected", but also "Ready: … to add" once
+  one device is created, and a partial outage (review r1, I1). Not when
+  nothing is created, nor when every device is in outage (nothing shown).
+  Tests: "1 created out of 3 discovered", "1 device in outage out of 2".
 - **No logo, cover without logo**: the licence excludes the names, crests,
   logos and official symbols of the City; the cover is the generated bus card
   of the sisters in colours of its own (plum and lime). Trademark notice
   ("Kingston Transit is a name and mark of the Corporation of the City of
   Kingston; unofficial, not affiliated nor endorsed") in README, docs/en.md,
-  docs/fr.md and THIRD_PARTY_NOTICES.md.
+  docs/fr.md and THIRD_PARTY_NOTICES.md. Review r1, M5: no trademark line
+  could be read at the source (kingstontransit.ca shows only "© 2026
+  Kingston Transit", the City site and the licence none naming Kingston
+  Transit, 2026-12-20), so the notice says "Kingston Transit and the names
+  of the City of Kingston are marks of their owner" ("marques de leur
+  titulaire"), never "a mark of the City".
 - **Name** "Kingston Ontario Transit" in the store (24 characters): the city,
   never the brand, and tells it apart from Kingston (Jamaica) and Kingston
   upon Thames. No displayed name carries "Kingston Transit": device prefix
@@ -79,7 +86,7 @@
   other alert without text stays without message. Stop alerts are notices
   (`stopAlertsAsNotices`), never disruptions.
 - **Rhythm**: departures every 60 s by default (floor 30 s), lines every
-  120 s; the feeds are rebuilt every 12 to 18 s.
+  120 s; the feeds are rebuilt every few seconds (steps of 6 to 12 s seen).
 - **Landmarks** (tests, docs): Brock / Regent 00345, Cataraqui Centre S02077
   (501 Express) / S02078 / S02079, Union / Beverley 00436 (the test house,
   near Queen's University). The routes the tests make call there are
@@ -94,6 +101,39 @@
   `THIRD_PARTY_NOTICES.md`).
 - **No `keywords`** in the manifest; `countries: ["CA"]` with
   `gladys_version: ">=5.3.0"`; category `transport`.
+
+- **Review r1 (2026-12-20)**:
+  - I2: the docs no longer say the static GTFS is listed on Open Data
+    Kingston: the real time and the alerts are listed there under the
+    licence; the stop list comes from the static GTFS on the same server,
+    not in the catalogue, read under the same City licence (as Transitous),
+    which the City's open data service can confirm (docs en/fr, README).
+    The question stays open below.
+  - M1: an alerts header more than 10 minutes old (or more than 5 minutes in
+    the future) is a failed read (`StaleFeedError`, a `RealtimeApiError`
+    with a user message), no longer "every line Unknown" published as a
+    good read with `connected` true: the last status stands for two reads,
+    then the outage circuit shows every line `Unknown` with the cause in
+    its message (`outageStates` gets the error) and in the status line.
+    The message carries no age, being published once.
+  - M2: a TripUpdates header more than 10 minutes old is refused the same
+    way (Hamilton's `FrozenFeedError` pattern): 999 and "No data" after 3
+    reads, never "5 min" of a frozen feed, never "No upcoming departure".
+  - M3: the floor of the feed cache gets the tolerance of the poll schedule
+    (`max(interval, 30 s) × 0.9`): at the 30 s minimum, the tick at 29.9 s
+    reads the network (40 reads in 40 ticks, tested with `mono`).
+  - M4: `445`, `518`, `779` (stops of their own) named in the docs and the
+    README: type the five digits for `00445`, `00518`, `00779`.
+  - M6: the Discovery example is the real label of Union / Beverley; "every
+    few seconds" for the rebuild (steps of 6 to 12 s seen).
+  - M7: tests kill both survivors (an empty translation of a NO_SERVICE
+    closure; `tidyName` of a mixed-case name with inner capitals).
+  - M8 judged acceptable (decision of the lot, left as is): the device
+    covers the eight Express routes only, like the sisters, and says so;
+    alerts of other routes are not shown; a closure without text lists
+    stop numbers, not names.
+  - M9: London leftovers removed (LTC comments, `ltc-pauses-` prefixes, the
+    unused JSON alerts decoder, its tests and its mutants).
 
 ## Open questions for Louis
 

@@ -26,7 +26,7 @@ import {
 } from '../src/devices/outage.js';
 import { NO_DATA_SUMMARY, NO_DEPARTURE_MINUTES } from '../src/devices/stop.js';
 import { clearSceneMemory } from '../src/scenes/triggers.js';
-import { clearRealtimeCache, STALE_FEED_SECONDS } from '../src/api/realtime.js';
+import { clearRealtimeCache, STALE_FEED_SECONDS, StaleFeedError } from '../src/api/realtime.js';
 import { GtfsRealtimeDecodeError } from '../src/api/gtfsRealtime.js';
 import { clearPauses } from '../src/api/http.js';
 import { fetchLineStatus, LINE_STATUS } from '../src/api/lines.js';
@@ -106,12 +106,15 @@ test('a header alone (the real empty feed) is "every line normal"', async () => 
   assert.ok(status.lines.every((line) => line.status === LINE_STATUS.NORMAL));
 });
 
-test('an alerts feed older than 10 minutes makes every line unknown, even with alerts', async () => {
+test('an alerts feed older than 10 minutes is a failed read, even with alerts (r1, M1)', async () => {
   const nowMs = Date.UTC(2026, 11, 8, 12);
   const nowSeconds = nowMs / 1000;
-  stubFetch({ [ALERTS]: alertsFeed([lineAlert('501')], nowSeconds - STALE_FEED_SECONDS - 1) });
-  const stale = await fetchLineStatus(config, { now: nowMs });
-  assert.ok(stale.lines.every((line) => line.status === LINE_STATUS.UNKNOWN && !line.message));
+  stubFetch({ [ALERTS]: alertsFeed([lineAlert('501')], nowSeconds - 11 * 60) });
+  await assert.rejects(fetchLineStatus(config, { now: nowMs }), (err) => {
+    assert.ok(err instanceof StaleFeedError);
+    assert.match(err.userMessage.en, /alerts feed has stopped updating: line status unknown/);
+    return true;
+  });
 
   restoreFetch();
   stubFetch({ [ALERTS]: alertsFeed([lineAlert('501')], nowSeconds - STALE_FEED_SECONDS + 30) });
@@ -123,8 +126,14 @@ test('an alerts header dated far in the future is not believed either', async ()
   const nowMs = Date.UTC(2026, 11, 8, 12);
   const nowSeconds = nowMs / 1000;
   stubFetch({ [ALERTS]: alertsFeed([lineAlert('501')], nowSeconds + 365 * 86_400) });
-  const future = await fetchLineStatus(config, { now: nowMs });
-  assert.ok(future.lines.every((line) => line.status === LINE_STATUS.UNKNOWN));
+  await assert.rejects(fetchLineStatus(config, { now: nowMs }), StaleFeedError);
+  // Six minutes ahead: beyond the 5 minutes of tolerance.
+  restoreFetch();
+  stubFetch({ [ALERTS]: alertsFeed([lineAlert('501')], nowSeconds + 6 * 60) });
+  await assert.rejects(fetchLineStatus(config, { now: nowMs }), (err) => {
+    assert.match(err.userMessage.fr, /daté dans le futur : état des lignes inconnu/);
+    return true;
+  });
 
   // A small skew of the clocks is tolerated.
   restoreFetch();
@@ -147,17 +156,28 @@ test('disrupted, then an empty body: no "Normal" published, no "restored" scene'
   assert.deepEqual(gladys.sceneEvents, []);
 });
 
-test('disrupted, then a stale feed: "Inconnu" published, no "restored" scene after it', async () => {
+test('disrupted, then a stale feed: "Inconnu" with the cause after 3 reads, no "restored" scene', async () => {
   const gladys = createdGladys();
   const blue = `${LINES_ID}:line_501_status`;
+  const blueMessage = `${LINES_ID}:line_501_message`;
+  const other = `${LINES_ID}:line_701_message`;
   stubFetch({ [ALERTS]: alertsFeed([lineAlert('501')]) });
   await poll(gladys, LINES_ID);
 
-  const twoDaysAgo = Math.floor(Date.now() / 1000) - 2 * 86_400;
+  const elevenMinutesAgo = Math.floor(Date.now() / 1000) - 11 * 60;
   restoreFetch();
-  stubFetch({ [ALERTS]: alertsFeed([], twoDaysAgo) });
-  assert.equal(await poll(gladys, LINES_ID), 'ok');
+  stubFetch({ [ALERTS]: alertsFeed([], elevenMinutesAgo) });
+  // Two failed reads: the last status stands, as for any failure.
+  assert.ok((await poll(gladys, LINES_ID)) instanceof StaleFeedError);
+  assert.ok((await poll(gladys, LINES_ID)) instanceof StaleFeedError);
+  assert.equal(lastText(gladys, blue), 'Perturbé');
+  // The third: every line unknown, the cause in its message and the status line.
+  assert.ok((await poll(gladys, LINES_ID)) instanceof StaleFeedError);
   assert.equal(lastText(gladys, blue), 'Inconnu');
+  assert.match(lastText(gladys, blueMessage), /flux des alertes Kingston est figé/);
+  assert.match(lastText(gladys, other), /flux des alertes Kingston est figé/);
+  const status = describeStatus(gladys, config);
+  assert.match(status.message.en, /alerts feed has stopped updating/);
 
   // Back to a fresh feed without the alert: the hole hides when it ended.
   restoreFetch();
@@ -236,6 +256,9 @@ test('a stop whose feed keeps failing shows 999, no route and "no data", then re
   assert.equal(status.connected, true, 'the lines device still reads');
   assert.match(status.message.fr, /prochain essai/);
   assert.match(status.message.fr, /1 appareil/);
+  // The lines still show data: the attribution stays (review r1, I1).
+  assert.match(status.message.en, /Contains information licensed under the Open Data Licence/);
+  assert.match(status.message.fr, /Contient des informations sous licence Open Data Licence/);
 
   // Back: real values again, and the status line told.
   restoreFetch();
@@ -245,6 +268,33 @@ test('a stop whose feed keeps failing shows 999, no route and "no data", then re
   assert.equal(lastState(gladys, `${STOP_ID}:departure_1`), 2);
   assert.equal(reports, 2);
   assert.doesNotMatch(describeStatus(gladys, config).message.fr, /prochain essai/);
+});
+
+test('a frozen TripUpdates feed shows 999 and "no data" at the third read (r1, M2)', async () => {
+  const gladys = createdGladys();
+  const now = Math.floor(Date.now() / 1000);
+  const twoHoursAgo = now - 2 * 3600;
+  stubFetch({
+    [TRIPS]: encodeFeed({
+      timestamp: twoHoursAgo,
+      entities: [
+        {
+          tripUpdate: {
+            trip: { tripId: 'T1', routeId: '501' },
+            stopTimeUpdates: [{ stopId: '00345', departure: { time: now + 300 } }],
+          },
+        },
+      ],
+    }),
+  });
+  for (let i = 0; i < OUTAGE_AFTER_FAILURES; i += 1) {
+    clearRealtimeCache();
+    assert.ok((await poll(gladys, STOP_ID)) instanceof StaleFeedError);
+  }
+  assert.equal(lastState(gladys, `${STOP_ID}:departure_1`), NO_DEPARTURE_MINUTES);
+  assert.equal(lastText(gladys, `${STOP_ID}:departures`), NO_DATA_SUMMARY.fr);
+  assert.ok(!gladys.published.some((entry) => entry.state === 5), 'never "5 min"');
+  assert.match(describeStatus(gladys, config).message.fr, /flux temps réel Kingston est figé/);
 });
 
 test('every created device in outage: the integration is not "connected"', async () => {
@@ -259,6 +309,8 @@ test('every created device in outage: the integration is not "connected"', async
   const status = describeStatus(gladys, config);
   assert.equal(status.connected, false);
   assert.match(status.message.en, /Every device shows/);
+  // Nothing on display: no attribution.
+  assert.doesNotMatch(status.message.en, /Open Data Licence/);
 });
 
 test('a line outage drops the scene memory: no event across the hole', async () => {

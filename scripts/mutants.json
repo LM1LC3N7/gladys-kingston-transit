@@ -144,66 +144,6 @@
     "to": ""
   },
   {
-    "name": "alerts read as JSON",
-    "file": "src/api/lines.js",
-    "from": "NETWORK.realtime?.alertsFormat === 'json' ? decodeAlertsJson(buffer) : decodeAlerts(buffer);",
-    "to": "decodeAlertsJson(buffer);"
-  },
-  {
-    "name": "JSON deleted alert kept",
-    "file": "src/api/gtfsRealtime.js",
-    "from": "if (pick(entity, 'is_deleted', 'isDeleted') === true) continue;",
-    "to": ""
-  },
-  {
-    "name": "JSON string read as a number",
-    "file": "src/api/gtfsRealtime.js",
-    "from": "(Number.isSafeInteger(value) && value >= 0 ? value : undefined)",
-    "to": "(value === undefined || value === null ? undefined : Number(value))"
-  },
-  {
-    "name": "JSON empty string kept as an id",
-    "file": "src/api/gtfsRealtime.js",
-    "from": "(typeof value === 'string' && value !== '' ? value : undefined)",
-    "to": "(typeof value === 'string' ? value : undefined)"
-  },
-  {
-    "name": "JSON entity count unbounded",
-    "file": "src/api/gtfsRealtime.js",
-    "from": "if (entities.length > MAX_JSON_ALERTS) {",
-    "to": "if (false) {"
-  },
-  {
-    "name": "JSON empty body read as no alert",
-    "file": "src/api/gtfsRealtime.js",
-    "from": "if (text.trim() === '') throw new GtfsRealtimeDecodeError('empty alerts feed');",
-    "to": "if (text.trim() === '') return { timestamp: Math.floor(Date.now() / 1000), alerts: [] };"
-  },
-  {
-    "name": "JSON translations unbounded",
-    "file": "src/api/gtfsRealtime.js",
-    "from": ".slice(0, 16)",
-    "to": ""
-  },
-  {
-    "name": "JSON lists unbounded",
-    "file": "src/api/gtfsRealtime.js",
-    "from": "found.slice(0, 256)",
-    "to": "found"
-  },
-  {
-    "name": "negative JSON time accepted",
-    "file": "src/api/gtfsRealtime.js",
-    "from": "value >= 0 ? value : undefined);",
-    "to": "true ? value : undefined);"
-  },
-  {
-    "name": "numeric JSON id ignored",
-    "file": "src/api/gtfsRealtime.js",
-    "from": "if (Number.isSafeInteger(value) && value >= 0) return String(value);",
-    "to": ""
-  },
-  {
     "name": "future alerts header believed",
     "file": "src/api/lines.js",
     "from": " || age < -FUTURE_TOLERANCE_SECONDS",
@@ -286,5 +226,65 @@
     "file": "src/status.js",
     "from": "const credit = NETWORK.attribution\n    ?",
     "to": "const credit = false\n    ?"
+  },
+  {
+    "name": "stale alerts header believed (r1 M1)",
+    "file": "src/api/lines.js",
+    "from": "age > STALE_FEED_SECONDS ||",
+    "to": "false ||"
+  },
+  {
+    "name": "frozen TripUpdates served (r1 M2)",
+    "file": "src/api/realtime.js",
+    "from": "if (feed.timestamp && nowSeconds - feed.timestamp > STALE_FEED_SECONDS) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "line outage without the frozen-feed cause (r1 M1)",
+    "file": "src/devices/lineStatus.js",
+    "from": "err instanceof StaleFeedError ? err.userMessage[config.language] : ''",
+    "to": "''"
+  },
+  {
+    "name": "feed cache floor without tolerance (r1 M3)",
+    "file": "src/api/realtime.js",
+    "from": "Math.max(config.departures_poll_frequency * 1000, FEED_REBUILD_MS) * 0.9",
+    "to": "Math.max(config.departures_poll_frequency * 1000 * 0.9, FEED_REBUILD_MS)"
+  },
+  {
+    "name": "attribution missing while devices wait (r1 I1)",
+    "file": "src/status.js",
+    "from": "const shown = createdKeys.length > 0 ? credit : none;",
+    "to": "const shown = none;"
+  },
+  {
+    "name": "attribution shown with nothing created (r1 I1)",
+    "file": "src/status.js",
+    "from": "const shown = createdKeys.length > 0 ? credit : none;",
+    "to": "const shown = credit;"
+  },
+  {
+    "name": "attribution missing in a partial outage (r1 I1)",
+    "file": "src/status.js",
+    "from": "const shown = all ? none : credit;",
+    "to": "const shown = none;"
+  },
+  {
+    "name": "attribution shown when every device is down (r1 I1)",
+    "file": "src/status.js",
+    "from": "const shown = all ? none : credit;",
+    "to": "const shown = credit;"
+  },
+  {
+    "name": "empty alert translation kept (r1 M7)",
+    "file": "src/network.js",
+    "from": "            .filter((entry) => entry.text);\n",
+    "to": ";\n"
+  },
+  {
+    "name": "mixed-case names re-cased (r1 M7)",
+    "file": "src/network.js",
+    "from": "  if (/[a-z]/.test(value)) return value;\n",
+    "to": ""
   }
 ]

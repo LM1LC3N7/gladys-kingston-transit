@@ -75,7 +75,7 @@ test('the line card is valid, and truncates a long message to the budget', async
     status.items.map((item) => item.color),
     NETWORK.lines.map((line) => (line.id === '501' ? 'danger' : 'success')),
   );
-  // No bike share at LTC: no bike card.
+  // No bike share in Kingston: no bike card.
   assert.deepEqual(Object.keys(WIDGETS).sort(), ['departures', 'line_status']);
 });
 

@@ -132,17 +132,25 @@ export function describeStatus(gladys, config) {
     .filter((blueprint) => created.has(blueprint.deviceExternalId(gladys)))
     .map((blueprint) => blueprint.key);
   const outage = outageOf(createdKeys);
+  // Data on display (a created device that still reads): the licence's
+  // attribution statement goes with it, whatever else the line says
+  // (review r1, I1).
+  const credit = NETWORK.attribution
+    ? { en: ` ${NETWORK.attribution.en}`, fr: ` ${NETWORK.attribution.fr}` }
+    : { en: '', fr: '' };
+  const none = { en: '', fr: '' };
   if (outage.keys.length > 0) {
     const why = outage.userMessage ?? {
       en: `${NETWORK.operator} is not answering right now.`,
       fr: `${NETWORK.operator} ne répond pas pour l’instant.`,
     };
     const all = outage.keys.length === createdKeys.length;
+    const shown = all ? none : credit;
     return {
       connected: !all,
       message: {
-        en: `${why.en} ${all ? 'Every device shows' : `${outage.keys.length} device(s) show`} “Unknown” or 999 until the next good read.`,
-        fr: `${why.fr} ${all ? 'Tous les appareils affichent' : `${outage.keys.length} appareil(s) affiche(nt)`} « Inconnu » ou 999 jusqu’à la prochaine bonne lecture.`,
+        en: `${why.en} ${all ? 'Every device shows' : `${outage.keys.length} device(s) show`} “Unknown” or 999 until the next good read.${shown.en}`,
+        fr: `${why.fr} ${all ? 'Tous les appareils affichent' : `${outage.keys.length} appareil(s) affiche(nt)`} « Inconnu » ou 999 jusqu’à la prochaine bonne lecture.${shown.fr}`,
       },
     };
   }
@@ -153,11 +161,12 @@ export function describeStatus(gladys, config) {
       stations: count(waiting, BIKE_TYPE),
       lines: count(waiting, LINES_TYPE) > 0,
     });
+    const shown = createdKeys.length > 0 ? credit : none;
     return {
       connected: true,
       message: {
-        en: `Ready: ${what.en} to add. Open the “Discover” tab of this integration and press “Add”.${keyHint.en}${houseHint.en}`,
-        fr: `Prêt : ${what.fr} à ajouter. Ouvrez l’onglet « Découverte » de cette intégration et cliquez sur « Ajouter ».${keyHint.fr}${houseHint.fr}`,
+        en: `Ready: ${what.en} to add. Open the “Discover” tab of this integration and press “Add”.${keyHint.en}${houseHint.en}${shown.en}`,
+        fr: `Prêt : ${what.fr} à ajouter. Ouvrez l’onglet « Découverte » de cette intégration et cliquez sur « Ajouter ».${keyHint.fr}${houseHint.fr}${shown.fr}`,
       },
     };
   }
@@ -174,10 +183,6 @@ export function describeStatus(gladys, config) {
         fr: ` (environ ${requests} requêtes ${NETWORK.operator} par jour).`,
       }
     : { en: '.', fr: '.' };
-  // The data is on display: the licence's attribution statement goes with it.
-  const credit = NETWORK.attribution
-    ? { en: ` ${NETWORK.attribution.en}`, fr: ` ${NETWORK.attribution.fr}` }
-    : { en: '', fr: '' };
   return {
     connected: true,
     message: {

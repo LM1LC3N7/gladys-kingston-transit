@@ -19,12 +19,11 @@
 // -----------------------------------------------------------------------------
 
 import { createLogger } from '@gladysassistant/integration-sdk';
-import { readFeed, readJson, STALE_FEED_SECONDS } from './realtime.js';
+import { readFeed, readJson, STALE_FEED_SECONDS, StaleFeedError } from './realtime.js';
 import {
   ALERT_EFFECT,
   ALERT_SEVERITY,
   decodeAlerts,
-  decodeAlertsJson,
   GtfsRealtimeDecodeError,
 } from './gtfsRealtime.js';
 import { NETWORK } from '../network.js';
@@ -183,15 +182,6 @@ export function parseAlerts(
   return { timestamp: feed?.timestamp, lines: result };
 }
 
-/** Every line unknown, without a message. */
-export function unknownLines() {
-  return LINES.map(({ routeIds: _routeIds, ...line }) => ({
-    ...line,
-    status: LINE_STATUS.UNKNOWN,
-    message: '',
-  }));
-}
-
 /**
  * Decode a GTFS-Realtime alerts feed, refusing one that cannot be told from
  * "no alert": an empty body, or no header timestamp (the real feed without
@@ -201,10 +191,7 @@ export function unknownLines() {
  */
 export function readAlertsFeed(buffer) {
   if (!buffer || buffer.length === 0) throw new GtfsRealtimeDecodeError('empty alerts feed');
-  // London (a sister) serves its fresh alerts as JSON: same checks after.
-  // Kingston serves the protobuf.
-  const feed =
-    NETWORK.realtime?.alertsFormat === 'json' ? decodeAlertsJson(buffer) : decodeAlerts(buffer);
+  const feed = decodeAlerts(buffer);
   if (!Number.isInteger(feed.timestamp) || feed.timestamp <= 0) {
     throw new GtfsRealtimeDecodeError('alerts feed without a header timestamp');
   }
@@ -223,25 +210,17 @@ export async function fetchLineStatus(config, { now = Date.now() } = {}) {
   const { lineAlerts } = NETWORK.realtime;
   const feed = lineAlerts
     ? lineAlerts.parse(await readJson(config, lineAlerts.url, 'Alerts'))
-    : readAlertsFeed(
-        await readFeed(
-          config,
-          NETWORK.realtime.alertsUrl,
-          'Alerts',
-          NETWORK.realtime.alertsFormat === 'json' ? 'application/json, */*;q=0.8' : undefined,
-        ),
-      );
+    : readAlertsFeed(await readFeed(config, NETWORK.realtime.alertsUrl, 'Alerts'));
   // A feed whose header is old says nothing about now: an alert removed
-  // since, or one added, would not show. Every line is unknown, never normal.
+  // since, or one added, would not show. It is a failed read (review r1,
+  // M1): the last status stands for two reads, then the outage circuit
+  // (src/devices/outage.js) shows every line unknown with the cause in its
+  // message and says it in the status line. Never "Normal".
   const nowSeconds = Math.floor(now / 1000);
   // A header dated in the future (beyond the clock tolerance) is as untrustworthy.
   const age = nowSeconds - feed.timestamp;
   if (!lineAlerts && (age > STALE_FEED_SECONDS || age < -FUTURE_TOLERANCE_SECONDS)) {
-    logger.warn(
-      `The ${NETWORK.operator} alerts feed is dated ${Math.abs(Math.round(age / 60))} ` +
-        `minutes ${age < 0 ? 'in the future' : 'ago'}: the line status is unknown.`,
-    );
-    return { timestamp: feed.timestamp, lines: unknownLines() };
+    throw new StaleFeedError('Alerts', age);
   }
   // Calgary Transit writes the effect and the title of its alerts in HTML.
   const { tidyAlerts } = NETWORK.realtime;

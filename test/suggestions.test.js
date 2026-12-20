@@ -46,7 +46,7 @@ test('the closest stops are suggested, named the way people know them', async ()
     ['00436', '00437'],
   );
   assert.equal(found.stops.length, 3);
-  // No docked bike share at LTC.
+  // No docked bike share in Kingston.
   assert.deepEqual(found.bikeStations, []);
 
   // Without typing anything, the Discovery screen offers them.
@@ -150,6 +150,30 @@ test('status: once everything is added, what is watched (no quota to count)', as
   assert.match(
     status.message.fr,
     /Contient des informations sous licence Open Data Licence – City of Kingston\.$/,
+  );
+});
+
+test('status: one device created out of three discovered carries the attribution (r1, I1)', async () => {
+  stubFetch(routes());
+  const gladys = createFakeGladys();
+  const config = normalizeConfig({ nearby_stops: 2 });
+  await refreshSuggestions(gladys, config);
+  const discovered = buildDiscoveredDevices(gladys, config);
+  assert.equal(discovered.length, 3);
+
+  // Nothing created: nothing on display, no attribution yet.
+  assert.doesNotMatch(describeStatus(gladys, config).message.en, /Open Data Licence/);
+
+  gladys.devices = [discovered.find((device) => device.external_id.includes('transit-stop:'))];
+  const status = describeStatus(gladys, config);
+  assert.match(status.message.en, /^Ready: 1 stop and the lines to add\./);
+  assert.match(
+    status.message.en,
+    / Contains information licensed under the Open Data Licence – City of Kingston\.$/,
+  );
+  assert.match(
+    status.message.fr,
+    / Contient des informations sous licence Open Data Licence – City of Kingston\.$/,
   );
 });
 

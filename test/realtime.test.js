@@ -16,6 +16,8 @@ import {
   redact,
   setPolledStops,
   STALE_FEED_MAX_MS,
+  STALE_FEED_SECONDS,
+  StaleFeedError,
   FEED_REBUILD_MS,
 } from '../src/api/realtime.js';
 import { GtfsRealtimeDecodeError } from '../src/api/gtfsRealtime.js';
@@ -283,20 +285,67 @@ test('a wall clock set back an hour neither keeps the feed fresh nor reads it ea
   // An hour back on the wall clock, a minute later on the monotonic one: read.
   await fetchDepartures(config, stop, { now: NOW_MS - 3_600_000, mono: 61_000 });
   assert.equal(calls.length, 2);
-  // An hour forward on the wall clock, 10 s later: not read again.
-  await fetchDepartures(config, stop, { now: NOW_MS + 3_600_000, mono: 71_000 });
+  // An hour forward on the wall clock, 10 s later: not read again (and the
+  // cached feed, an hour old by that clock, is refused as frozen).
+  await assert.rejects(
+    fetchDepartures(config, stop, { now: NOW_MS + 3_600_000, mono: 71_000 }),
+    StaleFeedError,
+  );
   assert.equal(calls.length, 2);
 });
 
-test('the feed is never read again under 30 s, the minimum interval included', async () => {
+test('at the 30 s minimum, the tick the poll schedule lets through reads the network (r1, M3)', async () => {
   const fast = normalizeConfig({ stops: '00345', departures_poll_frequency: 30 });
   const calls = stubFetch({ [FEED]: feed() });
-  await getTripUpdates(fast, { now: NOW_MS, mono: 0 });
-  // 28 s later: within the tick tolerance of a 30 s interval, but the operator
-  // has not rebuilt its feed yet.
-  await getTripUpdates(fast, { now: NOW_MS + 28_000, mono: 28_000 });
-  assert.equal(calls.length, 1);
+  const stop = fast.watched.stops[0];
   assert.equal(FEED_REBUILD_MS, 30_000);
-  await getTripUpdates(fast, { now: NOW_MS + 30_000, mono: 30_000 });
+  await fetchDepartures(fast, stop, { now: NOW_MS, mono: 0 });
+  // 26 s later: under the tolerance of the floor, the cache.
+  await fetchDepartures(fast, stop, { now: NOW_MS + 26_000, mono: 26_000 });
+  assert.equal(calls.length, 1);
+  // The core ticks a hair early (29.9 s): dueForRead lets it through (27 s),
+  // and the feed must be read, or the 30 s refresh reads every 60 s.
+  await fetchDepartures(fast, stop, { now: NOW_MS + 29_900, mono: 29_900 });
+  assert.equal(calls.length, 2);
+  // Over a period of 40 ticks at 30 s minus 100 ms: 40 reads.
+  for (let tick = 2; tick <= 40; tick += 1) {
+    // The wall clock stays on the feed's time: only the monotonic one ages the cache.
+    await fetchDepartures(fast, stop, { now: NOW_MS, mono: tick * 29_900 });
+  }
+  assert.equal(calls.length, 41);
+});
+
+test('a 60 s interval still reads at most once per 54 s', async () => {
+  const slow = normalizeConfig({ stops: '00345', departures_poll_frequency: 60 });
+  const calls = stubFetch({ [FEED]: feed() });
+  await getTripUpdates(slow, { now: NOW_MS, mono: 0 });
+  await getTripUpdates(slow, { now: NOW_MS + 53_000, mono: 53_000 });
+  assert.equal(calls.length, 1);
+  await getTripUpdates(slow, { now: NOW_MS + 54_000, mono: 54_000 });
+  assert.equal(calls.length, 2);
+});
+
+test('a TripUpdates feed older than 10 minutes is refused, never countdowns (r1, M2)', async () => {
+  const calls = stubFetch({ [FEED]: feed() });
+  const stop = config.watched.stops[0];
+  // 9 min 59 s: still read.
+  const fresh = await fetchDepartures(config, stop, {
+    now: NOW_MS + (STALE_FEED_SECONDS - 1) * 1000,
+    mono: 0,
+  });
+  assert.ok(Array.isArray(fresh));
+  // 2 hours old, its predictions all ahead of the clock it was frozen at.
+  clearRealtimeCache();
+  await assert.rejects(
+    fetchDepartures(config, stop, { now: NOW_MS + 2 * 3_600_000 - 600_000, mono: 0 }),
+    (err) => {
+      assert.ok(err instanceof StaleFeedError);
+      assert.ok(err instanceof RealtimeApiError);
+      assert.match(err.userMessage.en, /stopped updating: departures unknown/);
+      assert.match(err.userMessage.fr, /figé : passages inconnus/);
+      assert.doesNotMatch(err.userMessage.en, /\d/, 'no age that would stay on screen');
+      return true;
+    },
+  );
   assert.equal(calls.length, 2);
 });
