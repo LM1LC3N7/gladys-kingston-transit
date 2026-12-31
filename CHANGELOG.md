@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-31
+
 ### Fixed
 
 - The lines and directions given with a stop, by the stop search and in the suggestions, could be
@@ -72,6 +74,7 @@ the notes of the version's GitHub Release.
 - The licence attribution in the status line whenever a device shows data,
   also while other devices wait in the Discover tab or are down.
 
-[Unreleased]: https://github.com/LM1LC3N7/gladys-kingston-transit/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/LM1LC3N7/gladys-kingston-transit/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/LM1LC3N7/gladys-kingston-transit/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/LM1LC3N7/gladys-kingston-transit/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/LM1LC3N7/gladys-kingston-transit/releases/tag/v0.1.1
