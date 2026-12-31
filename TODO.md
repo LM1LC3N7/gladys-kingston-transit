@@ -2,6 +2,12 @@
 
 ## Decisions
 
+- **Outage** (2026-12-31, from gladys-edmonton-transit): 3 failed reads in a row
+  and 170 s since the first; the approaches are forgotten after 5 min of
+  failures. The pauses of `src/api/http.js` (1, 2, 4… min after a 429 or a 5xx)
+  make a failure of 4 min last about 7 min here: some thresholds are still lost
+  then. `lastKnownLines` is not needed here: alerts too old are a failed read,
+  never an unknown line.
 - **Version 0.1.0** set by hand in package.json, the lock, the manifest and
   `docker_image` (first release; the Release workflow takes over after). No
   test pins it (`test/hygiene.test.js` and `test/release.test.js` only check
@@ -9,7 +15,7 @@
 - **Base**: gladys-london-transit (published at lot 31, 0.1.2), sister of
   gladys-hamilton-transit and gladys-mississauga-transit (the neighbours named
   by the lot), copied whole: `src/app.js` tested outside `index.js`,
-  `src/devices/outage.js` (outage visible after 3 failed reads or 5 minutes),
+  `src/devices/outage.js` (outage),
   empty / headerless / stale / future alerts never "Normal", growing pause
   per source after 429/5xx (`Retry-After` read on both), bounded bodies,
   monotonic clock, category `transport`, 30 s floor, stop alerts as notices.

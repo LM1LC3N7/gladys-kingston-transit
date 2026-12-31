@@ -62,17 +62,16 @@ are grey: "~12 min" means "scheduled in 12 minutes".
 - **Express route status**: the City of Kingston service alerts, read every 2
   minutes.
 
-When a server answers with an error, is overloaded (HTTP 429, 5xx) or does
-not answer, the integration leaves it alone for a minute, then 2, 4… up to 6
-hours, or longer if the server asks for it (`Retry-After`, capped at 6
-hours). This pause survives a restart of the integration. One failed read
-changes nothing on the devices; a feed whose header is more than 10 minutes
-old (frozen at the City) counts as a failed read. After 3 failed reads in a
-row (or 5 minutes),
-they show 999 and an empty route (stops), `Unknown` (Express routes) and “No
-data right now” in the summary, and the status line of the integration says
-when the next try is, until the next good read. The widgets and the scene
-actions say it too.
+When a server answers with an error, is overloaded (HTTP 429, 5xx) or does not
+answer, the integration leaves it alone for a minute, then 2, 4… up to 6 hours,
+or longer if the server asks for it (`Retry-After`, capped at 6 hours). This
+pause survives a restart of the integration. One failed read changes nothing on
+the devices; a feed whose header is more than 10 minutes old (frozen at the
+City) counts as a failed read. After about 3 minutes of failures (3 failed reads
+in a row at least), they show 999 and an empty route (stops), `Unknown` (Express
+routes) and “No data right now” in the summary, and the status line of the
+integration says when the next try is, until the next good read. The widgets and
+the scene actions say it too.
 
 ## Watching other stops (work, school…)
 
@@ -118,17 +117,16 @@ Routes are named by their number, as signed: `2`, `12`, `19A`, `501`, `N1`.
 - **Next departure route**…: the route ("2", "501").
 - **Next departures**: a summary, e.g. `2 3 min · 501 11 min`.
 
-**Express:** for each Express route (501, 502, 601, 602, 701, 702, 801, 802:
-one number per direction, as the City publishes them), a **status**
-(`Normal`, `Disrupted`, `Notice` or `Unknown`) and the **message** of the
-alert. An alert about the whole route with no service, reduced service or
-major delays is a disruption; any other announcement is a notice. An alert
-about a stop of the route (stop closed or not served) is shown as a
-**notice** of the route, never as a disruption; when the City gives such a
-closure no text, the message lists the stop numbers ("Stops not served: 00283,
-S00399"). `Unknown`: the alerts feed has not been read for a while, or has
-been more than 10 minutes old 3 reads in a row (the message then says the feed
-is frozen).
+**Express:** for each Express route (501, 502, 601, 602, 701, 702, 801, 802: one
+number per direction, as the City publishes them), a **status** (`Normal`,
+`Disrupted`, `Notice` or `Unknown`) and the **message** of the alert. An alert
+about the whole route with no service, reduced service or major delays is a
+disruption; any other announcement is a notice. An alert about a stop of the
+route (stop closed or not served) is shown as a **notice** of the route, never
+as a disruption; when the City gives such a closure no text, the message lists
+the stop numbers ("Stops not served: 00283, S00399"). `Unknown`: the alerts feed
+has not been read for a while, or has been more than 10 minutes old for about 3
+minutes and 3 reads at least (the message then says the feed is frozen).
 
 ## Scenes
 

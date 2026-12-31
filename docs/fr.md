@@ -70,14 +70,14 @@ un **~** et sont en gris : « ~12 min » veut dire « prévu dans 12 minutes ».
   Kingston, lues toutes les 2 minutes.
 
 Quand un serveur répond par une erreur, est surchargé (HTTP 429, 5xx) ou ne
-répond pas, l’intégration le laisse tranquille une minute, puis 2, 4… jusqu’à
-6 heures, ou plus longtemps s’il le demande (`Retry-After`, plafonné à 6
-heures). Cette pause survit à un redémarrage de l’intégration. Une lecture
-ratée ne change rien aux appareils ; un flux dont l’en-tête a plus de 10
-minutes (figé à la Ville) compte comme une lecture ratée. Après 3 lectures
-ratées d’affilée (ou 5 minutes), ils affichent 999 et une ligne vide (arrêts),
-`Inconnu` (lignes Express) et « Pas de données pour l’instant » dans le
-résumé, et la ligne d’état de l’intégration dit quand aura lieu le prochain
+répond pas, l’intégration le laisse tranquille une minute, puis 2, 4… jusqu’à 6
+heures, ou plus longtemps s’il le demande (`Retry-After`, plafonné à 6 heures).
+Cette pause survit à un redémarrage de l’intégration. Une lecture ratée ne
+change rien aux appareils ; un flux dont l’en-tête a plus de 10 minutes (figé à
+la Ville) compte comme une lecture ratée. Après environ 3 minutes d’échecs (au
+moins 3 lectures ratées d’affilée), ils affichent 999 et une ligne vide
+(arrêts), `Inconnu` (lignes Express) et « Pas de données pour l’instant » dans
+le résumé, et la ligne d’état de l’intégration dit quand aura lieu le prochain
 essai, jusqu’à la prochaine bonne lecture. Les widgets et les actions de scène
 le disent aussi.
 
@@ -133,12 +133,12 @@ Les lignes se désignent par leur numéro, comme sur les panneaux : `2`, `12`,
 `Perturbé`, `Avis` ou `Inconnu`) et le **message** de l’alerte. Une alerte sur
 toute la ligne sans service, avec un service réduit ou de gros retards est une
 perturbation ; toute autre annonce est un avis. Une alerte sur un arrêt de la
-ligne (arrêt fermé ou non desservi) s’affiche en **avis** de la ligne, jamais
-en perturbation ; quand la Ville ne donne aucun texte à une telle fermeture,
-le message liste les numéros des arrêts (« Arrêts non desservis : 00283,
-S00399 »). `Inconnu` : le flux d’alertes n’a pas pu être lu depuis un moment,
-ou a eu plus de 10 minutes 3 lectures d’affilée (le message dit alors que le
-flux est figé).
+ligne (arrêt fermé ou non desservi) s’affiche en **avis** de la ligne, jamais en
+perturbation ; quand la Ville ne donne aucun texte à une telle fermeture, le
+message liste les numéros des arrêts (« Arrêts non desservis : 00283, S00399 »).
+`Inconnu` : le flux d’alertes n’a pas pu être lu depuis un moment, ou a plus de
+10 minutes depuis environ 3 minutes et au moins 3 lectures (le message dit alors
+que le flux est figé).
 
 ## Scènes
 

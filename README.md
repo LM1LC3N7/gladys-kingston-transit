@@ -59,7 +59,7 @@ Requires Gladys **5.3.0** or later.
 - **Express route status**: the GTFS-Realtime service alerts
   (`api.cityofkingston.ca/gtfs-realtime/alerts.pb`), every 2 minutes. An
   empty or unreadable answer, or a header older than 10 minutes (or dated in
-  the future), is a failed read: after 3 in a row every route is `Unknown`,
+  the future), is a failed read: after about 3 minutes every route is `Unknown`,
   with the cause in its message when the feed is frozen, never `Normal`. A
   TripUpdates header older than 10 minutes is a failed read too: 999 and "No
   data", never countdowns of a frozen feed. Kingston alerts have no title: the
